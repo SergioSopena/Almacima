@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5f8b">
+<title>Almacima</title>
+<style>
+:root{--bg:#eceeea;--card:#fff;--ink:#1c2528;--mut:#64706f;--ln:#d5d9d4;--ac:#1f5f8b;--acx:#fff;--hi:#f2c230;--bad:#b3322b}
+@media(prefers-color-scheme:dark){:root{--bg:#161c1e;--card:#222b2e;--ink:#e8ece9;--mut:#93a09e;--ln:#34403f;--ac:#5aa3d1;--acx:#10181b;--hi:#e0b32a;--bad:#ea7a72}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:90px}
+header{position:sticky;top:0;z-index:5;background:var(--ac);color:var(--acx);padding:12px 14px 10px;padding-top:max(12px,env(safe-area-inset-top))}
+h1{margin:0;font:700 22px/1 Georgia,serif;letter-spacing:.3px}
+.sub{font-size:12px;opacity:.85;margin-top:3px}
+.hrow{display:flex;justify-content:space-between;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{background:none;border:1px solid currentColor;border-radius:8px;padding:6px 10px;color:inherit;font-size:14px}
+.bar{padding:10px 12px 4px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px;width:100%}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+.chip{flex:none;border:1px solid var(--ln);background:var(--card);border-radius:20px;padding:6px 13px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gh{margin:14px 14px 4px;font:700 13px Georgia,serif;color:var(--mut)}
+.it{display:flex;gap:10px;align-items:center;background:var(--card);border-left:5px solid var(--ac);margin:6px 12px;padding:10px;border-radius:4px 12px 12px 4px}
+.it.z{opacity:.55;border-left-color:var(--ln)}
+.tx{flex:1;min-width:0}.tt{font-weight:650}.dd{font-size:13px;color:var(--mut);margin-top:2px}
+.q{display:flex;align-items:center;gap:4px}
+.q button{width:36px;height:36px;border-radius:50%;border:1px solid var(--ln);background:var(--bg);font-size:20px;line-height:1}
+.q .n{min-width:40px;height:36px;border-radius:8px;background:var(--hi);color:#1c2528;font-weight:800;font-size:18px;border:0}
+.fab{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));background:var(--ac);color:var(--acx);border:0;border-radius:28px;padding:15px 22px;font-weight:700;box-shadow:0 4px 14px #0004}
+.empty{text-align:center;color:var(--mut);padding:50px 30px}
+#ov{position:fixed;inset:0;background:#0007;display:none;z-index:20;align-items:flex-end}
+#ov.on{display:flex}
+#sh{background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px max(20px,env(safe-area-inset-bottom))}
+#sh h2{margin:0 0 10px;font:700 19px Georgia,serif}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.ck{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:16px;color:var(--ink)}
+.ck input{width:22px;height:22px}
+.row{display:flex;gap:8px;margin-top:14px}.row>*{flex:1}
+.b{border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:12px;font-weight:600}
+.b.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}.b.d{color:var(--bad)}
+.stp{display:flex;gap:8px}.stp button{width:52px;font-size:22px}
+.tg{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;display:none}
+.note{font-size:13px;color:var(--mut)}
+</style></head><body>
+<header><div class="hrow"><div><h1>⛰ Almacima</h1><div class="sub" id="tot"></div></div><button class="ib" onclick="menu()">Datos</button></div></header>
+<div class="bar"><input id="q" type="search" placeholder="Buscar material…" oninput="draw()"></div>
+<div class="chips" id="chips"></div>
+<main id="list"></main>
+<button class="fab" onclick="edit()">+ Añadir</button>
+<div id="ov" onclick="if(event.target===this)cl()"><div id="sh"></div></div>
+<div class="tg" id="tg"></div>
+<script>
+const KEY='almacima.v1';
+const E=['Verano','Entretiempo','Invierno'];
+const tmp=[['est','Temporada','s',E],['conf','Temp. confort (°C)','n'],['lim','Temp. límite (°C)','n']];
+const BT=[
+{n:'Plumífero / aislante',g:'Ropa',f:[...tmp,['rel','Relleno','s',['Pluma','Sintético']],['imp','Impermeable','c'],['talla','Talla','t']]},
+{n:'Chubasquero / hardshell',g:'Ropa',f:[['est','Temporada','s',E],['mem','Membrana','t'],['imp','Impermeable','c'],['talla','Talla','t']]},
+{n:'Pantalón montaña',g:'Ropa',f:[...tmp,['imp','Impermeable','c'],['pol','Con polainas','c'],['talla','Talla','t']]},
+{n:'Capa base / forro',g:'Ropa',f:[...tmp,['talla','Talla','t']]},
+{n:'Guantes',g:'Ropa',f:[['est','Temporada','s',E],['imp','Impermeable','c'],['talla','Talla','t']]},
+{n:'Gorro / buff',g:'Ropa',f:[['est','Temporada','s',E]]},
+{n:'Botas',g:'Calzado',f:[['rig','Rigidez','s',['Flexible','Semirrígida','Rígida']],['est','Temporada','s',E],['imp','Impermeable','c'],['cra','Crampón','s',['Sin','Cesta','Semiautomático','Automático']],['talla','Talla','t']]},
+{n:'Zapatillas de aproximación',g:'Calzado',f:[['imp','Impermeable','c'],['talla','Talla','t']]},
+{n:'Casco',g:'Protección',f:[['uso','Uso','s',['Escalada','Alpinismo','Ambos']],['talla','Talla','t']]},
+{n:'Arnés',g:'Protección',f:[['uso','Uso','s',['Escalada','Alpinismo','Ambos']],['talla','Talla','t']]},
+{n:'Cuerda',g:'Material técnico',f:[['uso','Uso','s',['Escalada','Alpinismo']],['tipo','Tipo','s',['Simple','Doble','Gemela']],['len','Longitud (m)','n'],['dia','Diámetro (mm)','n'],['tra','Tratamiento','s',['Ninguno','Hidrófugo (dry)','Dry core']]]},
+{n:'Mosquetón',g:'Material técnico',f:[['for','Forma','s',['D','HMS','Otra']],['cie','Cierre','s',['Rosca','Automático','Normal']],['ant','Antigiro (clip)','c']]},
+{n:'Cinta express',g:'Material técnico',f:[['len','Longitud (cm)','n'],['mar','Marca / modelo','t']]},
+{n:'Anillo de cinta',g:'Material técnico',f:[['mat','Material','s',['Dyneema','Nylon','Decathlon','Otro']],['len','Longitud (cm)','n'],['anc','Ancho (mm)','n']]},
+{n:'Cordino',g:'Material técnico',f:[['dia','Diámetro (mm)','n'],['len','Longitud (m)','n'],['mat','Material','s',['Nylon','Dyneema','Kevlar','Otro']]]},
+{n:'Descensor / asegurador',g:'Material técnico',f:[['mod','Modelo','s',['Reverso','Grigri','ATC','Ocho','Otro']]]},
+{n:'Friend / fisurero',g:'Material técnico',f:[['tam','Talla / rango','t']]},
+{n:'Crampones',g:'Alpinismo',f:[['tip','Tipo','s',['Rígidos','Semirrígidos','Flexibles']],['pun','Puntas','s',['10','12','14']],['sis','Sistema','s',['Cesta','Semiautomático','Automático']]]},
+{n:'Piolet',g:'Alpinismo',f:[['tip','Tipo','s',['Clásico','Técnico','Ligero']],['len','Longitud (cm)','n']]},
+{n:'Mochila',g:'Alpinismo',f:[['vol','Volumen (L)','n'],['tip','Tipo','s',['Aproximación','Alpina','Escalada','Travesía']]]}
+];
+let S={items:[],custom:[]},cat='Todo';
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠ No se pudo guardar')}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const types=()=>BT.concat(S.custom);
+const tp=n=>types().find(t=>t.n===n);
+const groups=()=>[...new Set(types().map(t=>t.g))];
+function toast(m){const t=$('tg');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
+function cl(){$('ov').classList.remove('on')}
+function sheet(h){$('sh').innerHTML=h;$('ov').classList.add('on')}
+function ask(msg,ok,yes='Confirmar'){sheet(`<h2>${esc(msg)}</h2><div class="row"><button class="b" onclick="cl()">Cancelar</button><button class="b p" id="yes">${yes}</button></div>`);$('yes').onclick=()=>{cl();ok()}}
+function desc(it){const t=tp(it.t);if(!t)return'';const p=[];if(it.nm)p.push(it.nm);
+ t.f.forEach(([k,l,ty])=>{const v=it.f[k];if(v===undefined||v===''||v===false)return;
+  p.push(ty==='c'?l:ty==='n'?l.replace(/\(.*\)/,'').trim()+' '+v+(l.match(/\((.*)\)/)||['',''])[1].replace('°C','°'):v)});
+ return p.join(' · ')}
+function chips(){const g=['Todo',...groups()];$('chips').innerHTML=g.map(x=>`<button class="chip ${x===cat?'on':''}" onclick="cat='${esc(x)}';chips();draw()">${esc(x)}</button>`).join('')}
+function draw(){
+ const q=$('q').value.toLowerCase().trim();
+ const list=S.items.filter(i=>{const t=tp(i.t);if(!t)return false;if(cat!=='Todo'&&t.g!==cat)return false;return !q||(i.t+' '+desc(i)+' '+(i.no||'')).toLowerCase().includes(q)});
+ const tot=S.items.reduce((a,i)=>a+i.q,0);$('tot').textContent=tot+' unidades · '+S.items.length+' referencias';
+ if(!list.length){$('list').innerHTML=`<div class="empty">${S.items.length?'Nada coincide con el filtro.':'Aún no hay material.<br>Pulsa «+ Añadir» y empieza por la cuerda.'}</div>`;return}
+ let h='';const by={};list.forEach(i=>(by[i.t]=by[i.t]||[]).push(i));
+ types().filter(t=>by[t.n]).forEach(t=>{const s=by[t.n].reduce((a,i)=>a+i.q,0);
+  h+=`<div class="gh">${esc(t.n)} — ${s}</div>`;
+  by[t.n].forEach(i=>{h+=`<div class="it ${i.q?'':'z'}"><div class="tx" onclick="edit('${i.id}')"><div class="tt">${esc(desc(i)||t.n)}</div>${i.no?`<div class="dd">${esc(i.no)}</div>`:''}</div>
+  <div class="q"><button onclick="adj('${i.id}',-1)">−</button><button class="n" onclick="qty('${i.id}')">${i.q}</button><button onclick="adj('${i.id}',1)">+</button></div></div>`})});
+ $('list').innerHTML=h}
+function adj(id,d){const i=S.items.find(x=>x.id===id);i.q=Math.max(0,i.q+d);save();draw()}
+function qty(id){const i=S.items.find(x=>x.id===id);
+ sheet(`<h2>${esc(desc(i)||i.t)}</h2><p class="note">Tienes ${i.q}. Indica cuántas añadir o quitar de golpe.</p><input id="nq" type="number" min="1" value="1" inputmode="numeric">
+ <div class="row"><button class="b d" id="rm">Quitar (rotas, vendidas)</button><button class="b p" id="ad">Añadir</button></div>`);
+ const g=()=>Math.max(1,parseInt($('nq').value)||1);
+ $('ad').onclick=()=>{i.q+=g();save();cl();draw()};$('rm').onclick=()=>{i.q=Math.max(0,i.q-g());save();cl();draw()}}
+function fieldsHtml(t,v){return t.f.map(([k,l,ty,o])=>{const x=v[k];
+ if(ty==='c')return`<label class="ck"><input type="checkbox" data-k="${k}" ${x?'checked':''}>${esc(l)}</label>`;
+ if(ty==='s')return`<label>${esc(l)}</label><select data-k="${k}"><option value="">—</option>${o.map(y=>`<option ${x===y?'selected':''}>${esc(y)}</option>`).join('')}</select>`;
+ return`<label>${esc(l)}</label><input data-k="${k}" data-t="${ty}" ${ty==='n'?'type="number" step="any" inputmode="decimal"':''} value="${esc(x??'')}">`}).join('')}
+function edit(id){
+ const it=id?S.items.find(x=>x.id===id):null;
+ const t0=it?it.t:(cat!=='Todo'&&types().find(t=>t.g===cat)||types()[0]).n;
+ const opts=groups().map(g=>`<optgroup label="${esc(g)}">${types().filter(t=>t.g===g).map(t=>`<option ${t.n===t0?'selected':''}>${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
+ sheet(`<h2>${it?'Editar':'Añadir material'}</h2><label>Tipo</label><select id="ty">${opts}</select>
+ <div id="fl"></div><label>Marca / modelo (opcional)</label><input id="nm" value="${esc(it?.nm||'')}">
+ <label>Cantidad</label><div class="stp"><button class="b" onclick="st(-1)">−</button><input id="qn" type="number" min="0" inputmode="numeric" value="${it?it.q:1}"><button class="b" onclick="st(1)">+</button></div>
+ <label>Notas</label><input id="no" value="${esc(it?.no||'')}">
+ <p class="note">Si ya existe un material idéntico, las unidades se suman al existente.</p>
+ <div class="row"><button class="b" onclick="newType()">Nuevo tipo</button>${it?'<button class="b d" id="del">Borrar</button>':''}<button class="b p" id="sv">Guardar</button></div>`);
+ const rf=()=>{$('fl').innerHTML=fieldsHtml(tp($('ty').value),it&&it.t===$('ty').value?it.f:{})};
+ $('ty').onchange=rf;rf();
+ if(it)$('del').onclick=()=>ask('¿Borrar esta referencia?',()=>{S.items=S.items.filter(x=>x.id!==id);save();draw()},'Borrar');
+ $('sv').onclick=()=>{
+  const t=$('ty').value,f={};
+  $('fl').querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;const v=e.type==='checkbox'?e.checked:e.value.trim();if(v!==''&&v!==false)f[k]=e.type==='number'?parseFloat(v):v});
+  const nm=$('nm').value.trim(),no=$('no').value.trim(),q=Math.max(0,parseInt($('qn').value)||0);
+  const key=o=>o.t+'|'+(o.nm||'').toLowerCase()+'|'+JSON.stringify(Object.keys(o.f).sort().map(k=>[k,o.f[k]]));
+  const nu={t,nm,f,no};
+  if(it){Object.assign(it,nu,{q});const d=S.items.find(x=>x!==it&&key(x)===key(it));if(d){d.q+=it.q;S.items=S.items.filter(x=>x!==it);toast('Fusionado con uno existente')}}
+  else{const d=S.items.find(x=>key(x)===key(nu));if(d){d.q+=q;toast('Sumado a «'+(desc(d)||t)+'»')}else S.items.push({...nu,q,id:Date.now().toString(36)+Math.random().toString(36).slice(2,5)})}
+  save();cl();draw()}}
+function st(d){const e=$('qn');e.value=Math.max(0,(parseInt(e.value)||0)+d)}
+function newType(){
+ sheet(`<h2>Nuevo tipo de material</h2><label>Nombre</label><input id="tn" placeholder="Ej.: Tornillos de hielo">
+ <label>Grupo</label><input id="tg2" list="gl" value="Material técnico"><datalist id="gl">${groups().map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+ <label>Características (separadas por comas)</label><input id="tf" placeholder="Ej.: Longitud (cm), Marca"><p class="note">Se crean como campos de texto libre.</p>
+ <div class="row"><button class="b" onclick="edit()">Volver</button><button class="b p" id="ok">Crear</button></div>`);
+ $('ok').onclick=()=>{const n=$('tn').value.trim();if(!n||tp(n))return toast('Nombre vacío o repetido');
+  const f=$('tf').value.split(',').map(s=>s.trim()).filter(Boolean).map((l,i)=>['c'+i,l,'t']);
+  S.custom.push({n,g:$('tg2').value.trim()||'Otros',f});save();chips();edit()}}
+function menu(){
+ sheet(`<h2>Datos</h2><p class="note" id="ps"></p>
+ <div class="row"><button class="b" onclick="exp()">Exportar JSON</button><button class="b" onclick="$('fi').click()">Importar JSON</button></div>
+ <input id="fi" type="file" accept=".json,application/json" hidden onchange="imp(this.files[0])">
+ <div class="row"><button class="b d" onclick="ask('¿Borrar TODO el material de esta app?',()=>{S.items=[];save();draw()},'Borrar todo')">Borrar todo</button><button class="b" onclick="cl()">Cerrar</button></div>`);
+ if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{$('ps').textContent=p?'🔒 Almacenamiento persistente activo: el navegador no borrará los datos al limpiar caché.':'⚠ Almacenamiento no persistente. Exporta copias JSON con frecuencia o instala la página en la pantalla de inicio.'})}
+function exp(){const b=new Blob([JSON.stringify({app:'almacima',v:1,fecha:new Date().toISOString(),custom:S.custom,items:S.items},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='almacima-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('Exportado')}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!Array.isArray(d.items))throw 0}catch(e){return toast('Archivo no válido')}
+ sheet(`<h2>Importar ${d.items.length} referencias</h2><p class="note">¿Reemplazar lo actual o sumar al stock existente?</p>
+ <div class="row"><button class="b d" id="rp">Reemplazar</button><button class="b p" id="mg">Sumar</button></div>`);
+ const cu=()=>(d.custom||[]).forEach(c=>{if(!tp(c.n))S.custom.push(c)});
+ $('rp').onclick=()=>{S.items=d.items;S.custom=d.custom||[];save();cl();chips();draw();toast('Importado')};
+ $('mg').onclick=()=>{cu();const key=o=>o.t+'|'+(o.nm||'')+'|'+JSON.stringify(Object.keys(o.f).sort().map(k=>[k,o.f[k]]));
+  d.items.forEach(n=>{const x=S.items.find(y=>key(y)===key(n));if(x)x.q+=n.q;else S.items.push(n)});save();cl();chips();draw();toast('Sumado')}};
+ r.readAsText(f)}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+chips();draw();
+</script></body></html>
